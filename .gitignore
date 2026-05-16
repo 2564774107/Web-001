@@ -1,0 +1,7 @@
+_ck.js
+_test.js
+batch_remove_bg.py
+*.pyc
+__pycache__/
+.DS_Store
+Thumbs.db

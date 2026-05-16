@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DJI Osmo Pocket 4 — 一寸万象，光影随行</title>
+<style>
+/* ===== CAPITOLIUM 风格变量 ===== */
+:root {
+  --bg: #f0e3cf;
+  --bg2: #ebe0cc;
+  --bg-dark: #0b090a;
+  --bg-dark2: #1a1a1a;
+  --gold: #c3a677;
+  --gold-dark: #8b7348;
+  --text: #1a1a1a;
+  --text-light: #5a5550;
+  --text-muted: #8a857d;
+  --white: #fff;
+  --line: rgba(139,115,72,.2);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { height:auto; width:100%; background:var(--bg); color:var(--text); font-family:'Times New Roman','Noto Serif SC','PingFang SC','Microsoft YaHei',serif; -webkit-font-smoothing:antialiased; }
+html.lenis, html.lenis body { height:auto; }
+.lenis.lenis-smooth { scroll-behavior:auto!important; }
+::-webkit-scrollbar { display:none; }
+* { scrollbar-width:none; }
+::selection { background:var(--gold); color:var(--white); }
+img { user-drag:none; -webkit-user-drag:none; user-select:none; -webkit-user-select:none; }
+a { color:inherit; text-decoration:none; }
+button { background:transparent; border:0; cursor:pointer; color:inherit; font:inherit; }
+ul { list-style:none; }
+
+/* 微噪点纹理 — 已移除，feTurbulence在滚动时严重消耗GPU */
+
+/* Typography */
+h1,.h1 { font-family:Georgia,'Noto Serif SC',serif; font-size:clamp(2.5rem,6vw,5.5rem); font-weight:700; line-height:1.05; letter-spacing:-0.02em; }
+h2,.h2 { font-family:Georgia,'Noto Serif SC',serif; font-size:clamp(1.75rem,4vw,3.5rem); font-weight:700; line-height:1.15; letter-spacing:-0.01em; }
+.tag { font-family:Georgia,serif; font-size:.7rem; letter-spacing:.28em; text-transform:uppercase; color:var(--gold-dark); margin-bottom:.75rem; position:relative; display:inline-block; }
+/* tag 两侧装饰线 */
+.tag::before, .tag::after { content:''; position:absolute; top:50%; width:clamp(20px,3vw,36px); height:1px; background:var(--gold); opacity:.4; }
+.tag::before { right:calc(100% + 1rem); }
+.tag::after { left:calc(100% + 1rem); }
+
+/* Scroll Thumb — 更精致 */
+.scroll-thumb { position:fixed; right:0; top:0; width:3px; height:clamp(36px,6vh,56px); background:linear-gradient(to bottom, transparent, var(--gold), transparent); border-radius:2px; z-index:9998; opacity:0; pointer-events:none; transition:opacity .8s cubic-bezier(.22,.31,0,1); }
+.lenis-scrolling .scroll-thumb { opacity:1; }
+
+/* ===== NAV ===== */
+.nav { position:fixed; top:0; left:0; right:0; z-index:1000; display:flex; align-items:center; justify-content:space-between; height:clamp(3.5rem,8vh,5rem); padding:0 clamp(1.5rem,4vw,3rem); transform:translateY(-100%); transition:transform .5s cubic-bezier(.22,.31,0,1), background .4s; }
+.nav--show { transform:translateY(0); }
+.nav--bg { background:rgba(240,227,207,.94); backdrop-filter:blur(12px); border-bottom:1px solid var(--line); }
+.nav--dark { background:rgba(11,9,10,.92); border-bottom:1px solid rgba(195,166,119,.15); }
+.nav--dark .nav__logo { color:var(--gold); }
+.nav--dark .nav__links a { color:var(--text-muted); }
+.nav--dark .nav__links a:hover { color:var(--gold); }
+.nav--dark .nav__toggle span { background:var(--gold); }
+
+.nav__logo { font-family:Georgia,serif; font-size:clamp(1rem,2vw,1.35rem); font-weight:700; letter-spacing:.05em; color:var(--text); }
+.nav__links { display:flex; gap:clamp(1.5rem,3vw,3rem); }
+.nav__links a { font-family:Georgia,serif; font-size:.8rem; letter-spacing:.12em; text-transform:uppercase; color:var(--text-light); transition:color .3s; position:relative; }
+.nav__links a:hover { color:var(--gold-dark); }
+.nav__links a::after { content:''; position:absolute; bottom:-4px; left:0; width:100%; height:1px; background:var(--gold-dark); transform:scaleX(0); transform-origin:right; transition:transform .3s; }
+.nav__links a:hover::after { transform:scaleX(1); transform-origin:left; }
+
+.nav__toggle { display:none; flex-direction:column; gap:5px; width:24px; z-index:1001; }
+.nav__toggle span { display:block; height:1.5px; background:var(--text); transition:transform .4s cubic-bezier(.22,.31,0,1), opacity .2s; transform-origin:center; }
+.nav__toggle--open span:nth-child(1){transform:translateY(6.5px) rotate(45deg)}
+.nav__toggle--open span:nth-child(2){opacity:0}
+.nav__toggle--open span:nth-child(3){transform:translateY(-6.5px) rotate(-45deg)}
+@media(max-width:768px){.nav__links{display:none}.nav__toggle{display:flex}}
+
+.nav__mob { position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:999; opacity:0; pointer-events:none; transition:opacity .5s; }
+.nav__mob--open { opacity:1; pointer-events:auto; }
+.nav__mob__inner { position:absolute; top:0; left:50%; transform:translateX(-50%); width:min(calc(100% - 1rem),400px); background:var(--bg); clip-path:inset(0 0 100% 0); transition:clip-path .55s cubic-bezier(.22,.31,0,1); padding:5rem 1.5rem 2rem; display:flex; flex-direction:column; align-items:center; gap:1.5rem; }
+.nav__mob--open .nav__mob__inner { clip-path:inset(0 0 0 0); }
+.nav__mob__inner a { font-family:Georgia,serif; font-size:1rem; letter-spacing:.14em; color:var(--text); padding:.75rem 0; }
+
+/* ===== HERO (屏1) — 纯视频，零特效，最流畅 ===== */
+.hero { position:relative; height:100vh; overflow:hidden; background:#000; }
+.hero video { display:block; width:100%; height:100%; object-fit:cover; }
+.hero__brand { font-size:clamp(.7rem,1.2vw,.85rem); letter-spacing:.3em; color:var(--gold); text-transform:uppercase; opacity:0; animation:fadeUp .8s ease .1s forwards; }
+.hero__title { color:var(--white); opacity:0; animation:fadeUp .8s ease .3s forwards; }
+.hero__sub { color:var(--gold); font-size:clamp(1rem,1.8vw,1.5rem); font-family:Georgia,'Noto Serif SC',serif; letter-spacing:.06em; opacity:0; animation:fadeUp .8s ease .5s forwards; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)} }
+
+.hero__scroll { position:absolute; bottom:clamp(2rem,5vh,4rem); left:50%; transform:translateX(-50%); z-index:2; display:flex; flex-direction:column; align-items:center; gap:.75rem; }
+.hero__scroll .char { display:inline-block; font-size:.75rem; letter-spacing:.25em; color:var(--gold); opacity:0; animation:charIn 1.5s ease forwards; }
+.hero__scroll-line { width:1px; height:clamp(2rem,5vh,3.5rem); background:linear-gradient(to bottom, var(--gold), transparent); animation:pulse 2s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{opacity:.3;transform:scaleY(.7);transform-origin:top}50%{opacity:1;transform:scaleY(1);transform-origin:top} }
+@keyframes charIn { 0%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:translateY(0)} }
+
+/* ===== 3D EXPLOSION (屏2) ===== */
+.explode { position:relative; background:var(--bg-dark); }
+.explode__head { padding:clamp(3rem,6vh,6rem) 1.5rem 0; text-align:center; }
+.explode__head .tag { color:var(--gold); opacity:0; transform:translateY(20px); animation:revealUp .7s cubic-bezier(.16,1,.3,1) .2s forwards; }
+.explode__head h2 { color:var(--bg); opacity:0; transform:translateY(20px); animation:revealUp .7s cubic-bezier(.16,1,.3,1) .35s forwards; }
+.explode__track { height:400vh; position:relative; }
+.explode__sticky { position:sticky; top:0; height:100vh; overflow:hidden; }
+.explode__canvas { display:block; width:100%; height:100%; }
+.explode__hint { position:absolute; bottom:8%; left:50%; transform:translateX(-50%); z-index:10; pointer-events:none; font-size:clamp(.75rem,1.2vw,.9rem); letter-spacing:.25em; color:var(--gold); transition:opacity .4s; }
+
+/* ===== SHOWCASE (屏3-8) — 全屏大图 + 多样化入场 + 玻璃卡片 ===== */
+.show { position:relative; height:100vh; overflow:hidden; }
+.show__bg { position:absolute; inset:-10%; z-index:0; }
+.show__bg img { width:100%; height:100%; object-fit:cover; object-position:center; }
+
+/* 遮罩 — 上下渐变融合 + 侧边微暗 */
+.show__overlay { position:absolute; inset:0; z-index:1; pointer-events:none; }
+.show__overlay--bl { background:
+  linear-gradient(to top, rgba(11,9,10,.94) 0%, rgba(11,9,10,.5) 25%, transparent 50%),
+  linear-gradient(to bottom, rgba(11,9,10,.65) 0%, transparent 20%),
+  linear-gradient(to right, rgba(11,9,10,.15) 0%, transparent 30%); }
+.show__overlay--br { background:
+  linear-gradient(to top, rgba(11,9,10,.94) 0%, rgba(11,9,10,.5) 25%, transparent 50%),
+  linear-gradient(to bottom, rgba(11,9,10,.65) 0%, transparent 20%),
+  linear-gradient(to left, rgba(11,9,10,.15) 0%, transparent 30%); }
+
+/* 内容层 — 玻璃质感卡片 */
+.show__content { position:absolute; z-index:2; max-width:520px; padding:clamp(2rem,4vw,3rem);
+  background:rgba(11,9,10,.45); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+  border:1px solid rgba(195,166,119,.12);
+  opacity:0; transform:translateY(50px);
+  transition:opacity .3s ease-out, transform .3s ease-out; }
+.show__content--bl { bottom:clamp(2rem,6vh,5rem); left:clamp(2rem,6vw,5rem); }
+.show__content--br { bottom:clamp(2rem,6vh,5rem); right:clamp(2rem,6vw,5rem); text-align:right; }
+.show__content--in { opacity:1; transform:translateY(0); }
+
+/* 文字逐层滑入 */
+.show__content--in .show__num { animation: revealUp .9s cubic-bezier(.16,1,.3,1) both; }
+.show__content--in .show__title { animation: revealUp .9s cubic-bezier(.16,1,.3,1) .12s both; }
+.show__content--in .show__desc { animation: revealUp .9s cubic-bezier(.16,1,.3,1) .24s both; }
+.show__content--in .show__meta { animation: revealUp .9s cubic-bezier(.16,1,.3,1) .36s both; }
+@keyframes revealUp { from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:translateY(0)} }
+
+/* 金色装饰角标 */
+.show__content::before { content:''; position:absolute; top:0; left:0; width:clamp(24px,4vw,36px); height:clamp(24px,4vw,36px); border-top:1px solid rgba(195,166,119,.35); border-left:1px solid rgba(195,166,119,.35); }
+.show__content--br::before { left:auto; right:0; border-left:none; border-right:1px solid rgba(195,166,119,.35); }
+
+.show__num { font-family:Georgia,serif; font-size:clamp(4.5rem,8vw,8rem); color:var(--gold); opacity:.12; line-height:.75; margin-bottom:.25rem; margin-left:-.03em; }
+.show__title { font-family:Georgia,'Noto Serif SC',serif; font-size:clamp(1.5rem,3vw,2.5rem); font-weight:700; color:var(--gold-light); margin-bottom:1rem; }
+.show__desc { font-size:clamp(.85rem,1.1vw,1rem); color:rgba(240,227,207,.78); line-height:1.75; max-width:34ch; }
+.show__content--br .show__desc { margin-left:auto; }
+.show__meta { display:flex; gap:2.5rem; margin-top:1.5rem; flex-wrap:wrap; }
+.show__content--br .show__meta { justify-content:flex-end; }
+.show__meta-i { text-align:center; }
+.show__meta-v { font-family:Georgia,serif; font-size:clamp(1.3rem,2vw,1.8rem); color:var(--gold); font-weight:700; line-height:1; }
+.show__meta-l { font-size:.65rem; color:rgba(195,166,119,.7); letter-spacing:.12em; text-transform:uppercase; margin-top:.3rem; }
+
+@media(max-width:768px){
+  .show__content--bl,.show__content--br{left:1rem;right:1rem;bottom:1.5rem;text-align:left;max-width:none;}
+  .show__content--br .show__desc{margin-left:0;}
+  .show__content--br .show__meta{justify-content:flex-start;}
+  .show__content--br::before{left:0;right:auto;border-right:none;border-left:1px solid rgba(195,166,119,.35);}
+  .show__num{font-size:3.5rem;}
+}
+
+/* ===== 段导航点 (右侧) ===== */
+.section-dots { position:fixed; right:clamp(.75rem,2vw,1.5rem); top:50%; transform:translateY(-50%); z-index:500; display:flex; flex-direction:column; gap:.6rem; }
+.section-dots__dot { width:6px; height:6px; border-radius:50%; background:rgba(195,166,119,.25); transition:all .4s cubic-bezier(.16,1,.3,1); cursor:pointer; }
+.section-dots__dot--active { background:var(--gold); transform:scale(1.5); box-shadow:0 0 8px rgba(195,166,119,.4); }
+.section-dots__dot:hover { background:var(--gold); }
+@media(max-width:768px){ .section-dots{display:none;} }
+
+/* ===== SPECS ===== */
+.specs-sec { background:var(--bg2); padding:clamp(4rem,8vh,8rem) clamp(1.5rem,4vw,3rem); min-height:100vh; display:flex; flex-direction:column; justify-content:center; }
+.specs-sec__head { text-align:center; margin-bottom:clamp(3rem,6vh,5rem); }
+.specs-sec__head h2 { color:var(--text); }
+
+.specs-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:clamp(1rem,2vw,1.5rem); max-width:1100px; margin:0 auto 4rem; width:100%; }
+@media(max-width:960px){.specs-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:480px){.specs-grid{grid-template-columns:1fr}}
+
+.sc { background:var(--white); border-left:2px solid var(--gold); padding:clamp(1.5rem,3vw,2.25rem); opacity:0; transform:translateY(40px); transition:opacity .7s cubic-bezier(.16,1,.3,1),transform .7s cubic-bezier(.16,1,.3,1),box-shadow .4s; position:relative; overflow:hidden; }
+.sc::after { content:''; position:absolute; top:0; right:0; width:40px; height:40px; background:linear-gradient(135deg, transparent 50%, rgba(195,166,119,.06) 50%); }
+.sc--in { opacity:1; transform:translateY(0); }
+.sc:hover { box-shadow:0 8px 32px rgba(0,0,0,.08); }
+.sc__t { font-family:Georgia,serif; font-size:clamp(1rem,1.3vw,1.2rem); font-weight:700; color:var(--text); margin-bottom:1rem; }
+.sc__i { display:flex; justify-content:space-between; font-size:.85rem; padding:.45rem 0; border-bottom:1px solid var(--line); color:var(--text-light); transition:color .3s; opacity:0; transform:translateX(-8px); }
+.sc--in .sc__i { animation:itemSlide .5s cubic-bezier(.16,1,.3,1) forwards; }
+.sc--in .sc__i:nth-child(2){animation-delay:.06s}
+.sc--in .sc__i:nth-child(3){animation-delay:.12s}
+.sc--in .sc__i:nth-child(4){animation-delay:.18s}
+.sc--in .sc__i:nth-child(5){animation-delay:.24s}
+@keyframes itemSlide { to{opacity:1;transform:translateX(0)} }
+.sc__i:last-child { border:none; }
+.sc__v { color:var(--text); font-weight:600; transition:color .3s; }
+.sc__i:hover .sc__v { color:var(--gold-dark); }
+
+/* ===== BUY ===== */
+.buy-sec { background:var(--bg); padding:clamp(4rem,8vh,8rem) clamp(1.5rem,4vw,3rem); min-height:80vh; display:flex; flex-direction:column; justify-content:center; }
+.buy-sec__head { text-align:center; margin-bottom:clamp(3rem,6vh,5rem); }
+.buy-sec__head h2 { color:var(--text); }
+
+.pkg-wrap { display:grid; grid-template-columns:repeat(2,1fr); gap:clamp(1.5rem,3vw,3rem); max-width:800px; margin:0 auto; width:100%; }
+@media(max-width:540px){.pkg-wrap{grid-template-columns:1fr}}
+
+.pkg { background:var(--white); border:1px solid var(--line); padding:clamp(2rem,4vw,3rem); text-align:center; display:flex; flex-direction:column; opacity:0; transform:translateY(50px); transition:border-color .4s,transform .4s,opacity .75s cubic-bezier(.16,1,.3,1),box-shadow .4s; position:relative; }
+.pkg--in { opacity:1; transform:translateY(0); }
+.pkg--feat { border-color:var(--gold); box-shadow:0 4px 40px rgba(195,166,119,.08); }
+.pkg:hover { border-color:var(--gold); transform:translateY(-8px); box-shadow:0 16px 48px rgba(0,0,0,.1); }
+.pkg--feat::before { content:'推荐'; position:absolute; top:0; right:clamp(1rem,3vw,2rem); background:var(--gold); color:var(--white); font-size:.65rem; letter-spacing:.14em; padding:.3rem .9rem; border-radius:0 0 3px 3px; font-family:Georgia,serif; }
+.pkg__n { font-family:Georgia,serif; font-size:clamp(1.1rem,1.5vw,1.35rem); font-weight:700; color:var(--text); margin-bottom:1rem; }
+.pkg__p { font-family:Georgia,serif; font-size:clamp(2.25rem,4vw,3.5rem); font-weight:700; color:var(--gold-dark); margin-bottom:1.5rem; line-height:1; }
+.pkg__list { font-size:.85rem; color:var(--text-light); line-height:1.8; margin-bottom:2rem; flex:1; }
+
+.btn { display:inline-flex; align-items:center; justify-content:center; padding:.85rem 2.2rem; font-family:Georgia,serif; font-size:.8rem; letter-spacing:.16em; text-transform:uppercase; color:var(--text); border:1px solid var(--gold-dark); position:relative; overflow:hidden; transition:color .35s ease .08s,border-color .4s; cursor:pointer; background:transparent; }
+.btn::before { content:''; position:absolute; inset:-1px; background:var(--gold-dark); transform:scaleY(0); transform-origin:top; transition:transform .45s cubic-bezier(.76,0,.24,1); z-index:0; }
+.btn:hover { color:var(--white); border-color:var(--gold-dark); }
+.btn:hover::before { transform:scaleY(1); transform-origin:bottom; }
+.btn__t { position:relative; z-index:1; display:inline-block; transition:letter-spacing .45s cubic-bezier(.76,0,.24,1), transform .45s cubic-bezier(.76,0,.24,1); }
+.btn:hover .btn__t { letter-spacing:.26em; transform:scale(1.04); }
+/* 按钮微光扫过 */
+.btn::after { content:''; position:absolute; top:0; left:-100%; width:60%; height:100%; background:linear-gradient(90deg, transparent, rgba(255,255,255,.08), transparent); transform:skewX(-25deg); transition:left .6s ease; z-index:0; }
+.btn:hover::after { left:120%; }
+
+.footer { background:var(--bg2); text-align:center; padding:clamp(2rem,4vh,4rem) 1.5rem; font-size:.75rem; color:var(--text-muted); letter-spacing:.08em; }
+</style>
+</head>
+<body>
+
+<div class="scroll-thumb" id="scrollThumb"></div>
+
+<!-- 段导航点 -->
+<div class="section-dots" id="sectionDots">
+  <div class="section-dots__dot" data-dot="0"></div>
+  <div class="section-dots__dot" data-dot="1"></div>
+  <div class="section-dots__dot" data-dot="2"></div>
+  <div class="section-dots__dot" data-dot="3"></div>
+  <div class="section-dots__dot" data-dot="4"></div>
+  <div class="section-dots__dot" data-dot="5"></div>
+</div>
+
+<!-- NAV -->
+<nav class="nav" id="nav">
+  <a href="#hero" class="nav__logo">Pocket 4</a>
+  <div class="nav__links">
+    <a href="#hero" data-nav>概览</a><a href="#explode" data-nav>拆解</a><a href="#s1" data-nav>影像</a><a href="#s3" data-nav>机身</a><a href="#specs" data-nav>参数</a><a href="#buy" data-nav>购买</a>
+  </div>
+  <button class="nav__toggle" id="navToggle"><span></span><span></span><span></span></button>
+</nav>
+<div class="nav__mob" id="mobMenu"><div class="nav__mob__inner">
+  <a href="#hero" data-mob>概览</a><a href="#explode" data-mob>拆解</a><a href="#s1" data-mob>影像</a><a href="#s3" data-mob>机身</a><a href="#specs" data-mob>参数</a><a href="#buy" data-mob>购买</a>
+</div></div>
+
+<!-- ===== HERO (屏1) — 纯视频 ===== -->
+<section class="hero" id="hero">
+  <video autoplay muted loop playsinline src="sucai/text/vidio.mp4"></video>
+  <div class="hero__scroll" id="heroScroll"><div class="hero__scroll-line"></div></div>
+</section>
+
+<!-- ===== 3D EXPLOSION (屏2) ===== -->
+<section class="explode" id="explode">
+  <div class="explode__head">
+    <p class="tag">Internal Structure</p>
+    <h2>精工内在，一探乾坤</h2>
+  </div>
+  <div class="explode__track" id="explTrack">
+    <div class="explode__sticky">
+      <canvas class="explode__canvas" id="explCanvas"></canvas>
+      <div class="explode__hint" id="explHint">向下滚动 · 拆解相机</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SHOWCASE 1 (屏3) — parts/1.png 全屏背景 ===== -->
+<section class="show" id="s1">
+  <div class="show__bg" data-parallax><img src="sucai/images/parts/1.png" alt="1英寸堆叠式CMOS"></div>
+  <div class="show__overlay show__overlay--bl"></div>
+  <div class="show__content show__content--bl">
+    <div class="show__num">01</div>
+    <div class="show__title">1英寸堆叠式CMOS</div>
+    <div class="show__desc">一寸大底，3700万像素。14档动态范围，从烈日到霓虹，画面始终层次分明。10-bit D-Log为后期打开无限可能。</div>
+    <div class="show__meta">
+      <div class="show__meta-i"><div class="show__meta-v">f/2.0</div><div class="show__meta-l">光圈</div></div>
+      <div class="show__meta-i"><div class="show__meta-v">14档</div><div class="show__meta-l">动态范围</div></div>
+      <div class="show__meta-i"><div class="show__meta-v">4K240</div><div class="show__meta-l">慢动作</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SHOWCASE 2 (屏4) — parts/2.png 全屏背景 ===== -->
+<section class="show" id="s2">
+  <div class="show__bg" data-parallax><img src="sucai/images/parts/2.png" alt="OLED触控屏"></div>
+  <div class="show__overlay show__overlay--br"></div>
+  <div class="show__content show__content--br">
+    <div class="show__num">02</div>
+    <div class="show__title">2.0英寸OLED触控屏</div>
+    <div class="show__desc">1000尼特峰值亮度，烈日之下依然清晰。可旋转设计，横拍竖拍自由切换。磨砂抗指纹处理，长久洁净如新。</div>
+    <div class="show__meta">
+      <div class="show__meta-i"><div class="show__meta-v">1000nit</div><div class="show__meta-l">峰值亮度</div></div>
+      <div class="show__meta-i"><div class="show__meta-v">556×314</div><div class="show__meta-l">分辨率</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SHOWCASE 3 (屏5) — parts/3.png 全屏背景 ===== -->
+<section class="show" id="s3">
+  <div class="show__bg" data-parallax><img src="sucai/images/parts/3.png" alt="一体化机身"></div>
+  <div class="show__overlay show__overlay--bl"></div>
+  <div class="show__content show__content--bl">
+    <div class="show__num">03</div>
+    <div class="show__title">一体化紧凑机身</div>
+    <div class="show__desc">仅190.5克，比手机还轻。精密集成三轴云台、1英寸传感器、大容量电池于方寸之间。揣兜就走，灵感随时待命。</div>
+    <div class="show__meta">
+      <div class="show__meta-i"><div class="show__meta-v">190.5g</div><div class="show__meta-l">重量</div></div>
+      <div class="show__meta-i"><div class="show__meta-v">144mm</div><div class="show__meta-l">长度</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SHOWCASE 4 (屏6) — parts/4.png 全屏背景 ===== -->
+<section class="show" id="s4">
+  <div class="show__bg" data-parallax><img src="sucai/images/parts/4.png" alt="三轴云台"></div>
+  <div class="show__overlay show__overlay--br"></div>
+  <div class="show__content show__content--br">
+    <div class="show__num">04</div>
+    <div class="show__title">三轴机械增稳云台</div>
+    <div class="show__desc">±0.005°增稳精度，跑跳跟拍稳如磐石。180°/秒最大转速，智能跟随7.0让构图始终完美。</div>
+    <div class="show__meta">
+      <div class="show__meta-i"><div class="show__meta-v">±0.005°</div><div class="show__meta-l">增稳精度</div></div>
+      <div class="show__meta-i"><div class="show__meta-v">180°/s</div><div class="show__meta-l">最大转速</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SHOWCASE 5 (屏7) — parts/5.png 全屏背景 ===== -->
+<section class="show" id="s5">
+  <div class="show__bg" data-parallax><img src="sucai/images/parts/5.png" alt="专业音频"></div>
+  <div class="show__overlay show__overlay--bl"></div>
+  <div class="show__content show__content--bl">
+    <div class="show__num">05</div>
+    <div class="show__title">专业音频系统</div>
+    <div class="show__desc">三麦克风阵列 + OsmoAudio直连。空间音频录制让画面拥有方向，变焦拾音使远近声音始终清晰。</div>
+    <div class="show__meta">
+      <div class="show__meta-i"><div class="show__meta-v">48kHz</div><div class="show__meta-l">采样率</div></div>
+      <div class="show__meta-i"><div class="show__meta-v">3麦</div><div class="show__meta-l">阵列</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SHOWCASE 6 (屏8) — parts/6.png 全屏背景 ===== -->
+<section class="show" id="s6">
+  <div class="show__bg" data-parallax><img src="sucai/images/parts/6.png" alt="智能系统"></div>
+  <div class="show__overlay show__overlay--br"></div>
+  <div class="show__content show__content--br">
+    <div class="show__num">06</div>
+    <div class="show__title">智能拍摄系统</div>
+    <div class="show__desc">智能跟随7.0支持4倍变焦追踪。手势控制、美肤滤镜、6款内置胶片影调——让创作如呼吸般自然。</div>
+    <div class="show__meta">
+      <div class="show__meta-i"><div class="show__meta-v">107GB</div><div class="show__meta-l">内置存储</div></div>
+      <div class="show__meta-i"><div class="show__meta-v">240min</div><div class="show__meta-l">续航</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SPECS + BUY ===== -->
+<section class="specs-sec" id="specs">
+  <div class="specs-sec__head"><p class="tag">Specifications</p><h2>硬核参数，实力说话</h2></div>
+  <div class="specs-grid" id="specsGrid">
+    <div class="sc"><div class="sc__t">影像系统</div><div class="sc__i"><span>传感器</span><span class="sc__v">1英寸堆叠式CMOS</span></div><div class="sc__i"><span>像素</span><span class="sc__v">约3700万</span></div><div class="sc__i"><span>镜头</span><span class="sc__v">20mm f/2.0</span></div><div class="sc__i"><span>视频</span><span class="sc__v">4K 240fps</span></div></div>
+    <div class="sc"><div class="sc__t">云台性能</div><div class="sc__i"><span>平移</span><span class="sc__v">-235°至58°</span></div><div class="sc__i"><span>俯仰</span><span class="sc__v">-120°至70°</span></div><div class="sc__i"><span>转速</span><span class="sc__v">180°/秒</span></div><div class="sc__i"><span>精度</span><span class="sc__v">±0.005°</span></div></div>
+    <div class="sc"><div class="sc__t">电池续航</div><div class="sc__i"><span>容量</span><span class="sc__v">1545mAh</span></div><div class="sc__i"><span>最长</span><span class="sc__v">240分钟</span></div><div class="sc__i"><span>4K/60fps</span><span class="sc__v">135分钟</span></div><div class="sc__i"><span>快充</span><span class="sc__v">18分钟至80%</span></div></div>
+    <div class="sc"><div class="sc__t">智能功能</div><div class="sc__i"><span>跟随</span><span class="sc__v">智能跟随7.0</span></div><div class="sc__i"><span>存储</span><span class="sc__v">107GB内置</span></div><div class="sc__i"><span>扩展</span><span class="sc__v">microSD 1TB</span></div><div class="sc__i"><span>音频</span><span class="sc__v">三麦·OsmoAudio</span></div></div>
+  </div>
+</section>
+
+<section class="buy-sec" id="buy">
+  <div class="buy-sec__head"><p class="tag">Pricing</p><h2>选择你的创作搭档</h2></div>
+  <div class="pkg-wrap" id="pkgGrid">
+    <div class="pkg"><div class="pkg__n">标准套装</div><div class="pkg__p">¥2,999</div><div class="pkg__list">Osmo Pocket 4 主机<br>保护壳<br>USB-C PD 快充线<br>挂绳</div><button class="btn"><span class="btn__t">立即购买</span></button></div>
+    <div class="pkg pkg--feat"><div class="pkg__n">全能套装</div><div class="pkg__p">¥3,799</div><div class="pkg__list">标准套装全部<br>DJI Mic 3 发射器<br>磁吸补光灯·增广镜<br>迷你三脚架<br>收纳包·便携袋</div><button class="btn"><span class="btn__t">立即购买</span></button></div>
+  </div>
+</section>
+
+<footer class="footer">&copy; 2026 DJI. All rights reserved.</footer>
+
+<!-- ===== SCRIPTS ===== -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+<script>
+/* =============================================
+   CONFIG — 全局动画参数
+   ============================================= */
+const CFG = { explosion:1.0, rotation:1.0, zDepth:6, stagger:.025 };
+
+/* ===== 零件数据（12个可用零件）===== */
+const IW=1672, IH=941, S=1/100, HW=IW/2, HH=IH/2;
+const PARTS = [
+  {id:2,f:'part_02.png',ex:441,ey:31,w:755,h:878,ox:458,oy:31,rz:-5,ry:8,rx:-4},
+  {id:3,f:'part_03.png',ex:959,ey:44,w:553,h:175,ox:559,oy:383,rz:12,ry:-10,rx:5},
+  {id:4,f:'part_04.png',ex:848,ey:45,w:120,h:170,ox:776,oy:385,rz:-8,ry:6,rx:-3},
+  {id:5,f:'part_05.png',ex:129,ey:78,w:376,h:151,ox:648,oy:395,rz:10,ry:-5,rx:4},
+  {id:7,f:'part_07.png',ex:128,ey:367,w:555,h:455,ox:558,oy:243,rz:6,ry:-8,rx:5},
+  {id:8,f:'part_08.png',ex:1211,ey:420,w:225,h:138,ox:723,oy:401,rz:-7,ry:7,rx:-4},
+  {id:9,f:'part_09.png',ex:1213,ey:560,w:223,h:58,ox:724,oy:441,rz:9,ry:-4,rx:3},
+  {id:10,f:'part_10.png',ex:192,ey:585,w:231,h:104,ox:720,oy:418,rz:-6,ry:5,rx:-5},
+  {id:11,f:'part_11.png',ex:1218,ey:621,w:241,h:60,ox:715,oy:440,rz:11,ry:-7,rx:2},
+  {id:12,f:'part_12.png',ex:20,ey:698,w:91,h:224,ox:790,oy:358,rz:-9,ry:9,rx:-3},
+  {id:13,f:'part_13.png',ex:1185,ey:716,w:187,h:173,ox:742,oy:384,rz:7,ry:-6,rx:4},
+  {id:15,f:'part_15.png',ex:229,ey:827,w:225,h:75,ox:723,oy:433,rz:5,ry:-3,rx:3},
+];
+PARTS.forEach(p=>{
+  p._w=p.w*S;p._h=p.h*S;
+  p._ax=(p.ox-HW)*S;p._ay=-(p.oy-HH)*S;
+  p._ex=(p.ex-HW)*S;p._ey=-(p.ey-HH)*S;
+  p._ez=((p.id*137.5)%1-.5)*CFG.zDepth*CFG.explosion;
+  p._rx=p.rx*Math.PI/180*CFG.rotation;
+  p._ry=p.ry*Math.PI/180*CFG.rotation;
+  p._rz=p.rz*Math.PI/180*CFG.rotation;
+});
+
+/* ===== Three.js Setup ===== */
+const canvas=document.getElementById('explCanvas');
+const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.15;
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x0b090a);
+scene.fog=new THREE.Fog(0x0b090a,20,50);
+
+const camera=new THREE.PerspectiveCamera(42,1,.1,100);
+camera.position.set(0,0,22);
+
+scene.add(new THREE.AmbientLight(0xfff5e8,1.0));
+const kL=new THREE.DirectionalLight(0xffffff,2.8);kL.position.set(8,5,12);scene.add(kL);
+const fL=new THREE.DirectionalLight(0xc3a677,1.0);fL.position.set(-5,-3,-5);scene.add(fL);
+const rL=new THREE.DirectionalLight(0xffffff,1.5);rL.position.set(0,-6,8);scene.add(rL);
+const tL=new THREE.PointLight(0xc3a677,2.5,30);tL.position.set(0,7,8);scene.add(tL);
+const bL=new THREE.PointLight(0x221100,1.5,20);bL.position.set(0,-5,5);scene.add(bL);
+
+/* ===== 加载纹理 ===== */
+const loader=new THREE.TextureLoader();
+const groups=[];
+let fpMesh=null,loaded=0,ready=false;
+
+loader.load('sucai/images/shangpin_cutout.png',tex=>{
+  tex.colorSpace=THREE.SRGBColorSpace;
+  tex.minFilter=THREE.LinearMipmapLinearFilter;tex.magFilter=THREE.LinearFilter;tex.generateMipmaps=true;
+  const g=new THREE.PlaneGeometry(IW*S,IH*S);
+  const m=new THREE.MeshStandardMaterial({map:tex,transparent:true,depthWrite:false,roughness:.35,metalness:.05});
+  fpMesh=new THREE.Mesh(g,m);fpMesh.position.z=-.05;fpMesh.renderOrder=-1;
+  scene.add(fpMesh);loaded++;if(loaded>=PARTS.length+1)ready=true;
+});
+
+PARTS.forEach(p=>{
+  loader.load('sucai/images/parts_cutout/'+p.f,tex=>{
+    tex.colorSpace=THREE.SRGBColorSpace;
+    tex.minFilter=THREE.LinearMipmapLinearFilter;tex.magFilter=THREE.LinearFilter;tex.generateMipmaps=true;
+    const g=new THREE.PlaneGeometry(p._w,p._h);
+    const matFront=new THREE.MeshStandardMaterial({map:tex,transparent:true,depthWrite:true,roughness:.4,metalness:.08,side:THREE.DoubleSide});
+    const mesh=new THREE.Mesh(g,matFront);mesh.castShadow=true;mesh.receiveShadow=true;
+    const bgG=new THREE.PlaneGeometry(p._w*1.03,p._h*1.03);
+    const matBack=new THREE.MeshBasicMaterial({color:0x1a1410,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide});
+    const bg=new THREE.Mesh(bgG,matBack);bg.position.z=-.04;
+    const grp=new THREE.Group();grp.add(bg);grp.add(mesh);
+    grp.position.set(p._ax,p._ay,0);grp.rotation.set(0,0,0);
+    grp.scale.set(0.01,0.01,0.01); // 初始不可见（极小）
+    scene.add(grp);
+    groups.push({grp,data:p,matFront,matBack});
+    loaded++;if(loaded>=PARTS.length+1)ready=true;
+  });
+});
+
+function resize(){
+  const r=canvas.parentElement.getBoundingClientRect();
+  if(!r.width)return;
+  renderer.setSize(r.width,r.height,false);
+  camera.aspect=r.width/r.height;camera.updateProjectionMatrix();
+}
+window.addEventListener('resize',resize);resize();
+
+/* =============================================
+   爆炸动画 — 从产品中心向外炸开，铺满全屏
+   流程: 完整产品居中展示 → 零件从圆心爆裂飞出 → 辐射满屏
+   ============================================= */
+function updateExplosion(prog){
+  const t=prog<.5?4*prog*prog*prog:1-Math.pow(-2*prog+2,3)/2;
+
+  // 完整产品图淡出 (t 0.04→0.22)
+  if(fpMesh){
+    fpMesh.material.opacity=t<0.04?1:Math.max(0,1-(t-0.04)/0.18);
+  }
+
+  // 相机: 爆炸时大幅后拉，展示零件铺满全屏的震撼感
+  const camZ=22+t*8; // 从22拉到30，视野更广
+  const camX=Math.sin(t*0.3)*4;
+  const camY=Math.cos(t*0.3)*2;
+  camera.position.set(camX,camY,camZ);
+  camera.lookAt(0,t*-0.3,0);
+
+  // 每个零件 — 从中心(0,0,0)向外辐射炸开
+  groups.forEach(({grp,data:p,matFront,matBack},i)=>{
+    // 拆解顺序: 由外到内 (镜头→云台→外壳→内部)
+    const stagger=(i/(PARTS.length-1))*CFG.stagger*10;
+    const ps=Math.max(0,Math.min(1,(t-stagger)/(1-stagger)));
+
+    if(ps<=0){
+      // 爆炸前 — 所有零件聚于中心点，不可见
+      grp.position.set(0,0,0);
+      grp.scale.set(0.01,0.01,0.01);
+      grp.rotation.set(0,0,0);
+      matFront.opacity=0;matBack.opacity=0;
+      return;
+    }
+
+    // === 中心辐射爆炸曲线 ===
+    // 冲击波阶段 (ps 0→0.25): easeOutExpo 极速炸开
+    const burst=Math.min(1,ps/0.25);
+    const burstEase=1-Math.pow(1-burst,5);
+    // 余波阶段 (ps 0.25→1.0): easeOutQuad 惯性漂移
+    const settle=Math.max(0,(ps-0.25)/0.75);
+    const settleEase=settle<1?1-Math.pow(1-settle,2):1;
+
+    // 混合缓动: 85%爆破推力 + 15%余波漂移
+    const ep=burstEase*0.85+settleEase*0.15;
+
+    // 冲击过冲: 炸过头12%再回弹
+    const over=1+0.12*Math.sin(burst*Math.PI)*Math.max(0,1-burst);
+
+    // 位置: 从原点(0,0,0) → 爆炸目标位置
+    // 爆炸半径放大1.3倍，确保铺满全屏
+    const explodeRadius=1.35;
+    const px=p._ex*ep*over*explodeRadius;
+    const py=p._ey*ep*over*explodeRadius;
+    const pz=p._ez*burstEase*explodeRadius;
+
+    grp.position.set(px,py,pz);
+
+    // 旋转 — 爆破时高速旋转，余波减速
+    const rotBurst=1-Math.pow(1-burst,3);
+    const rotSettle=settle;
+    const rotAmt=rotBurst*0.9+rotSettle*0.1;
+    grp.rotation.set(p._rx*rotAmt,p._ry*rotAmt,p._rz*rotAmt);
+
+    // 缩放 — 中心爆裂膨胀
+    let scl;
+    if(ps<0.12){
+      // 冲击波瞬间膨胀 (0.01→1.2)
+      scl=0.01+1.19*(ps/0.12);
+      scl+=0.1*Math.sin(ps/0.12*Math.PI*3)*Math.max(0,1-ps/0.12);
+    }else if(ps<0.35){
+      // 过冲回弹 (1.2→1.0)
+      const rb=(ps-0.12)/0.23;
+      scl=1.2-0.2*(1-Math.pow(1-rb,2));
+    }else{
+      scl=1.0;
+    }
+    grp.scale.set(scl,scl,scl);
+
+    // 透明度 — 冲击波到达瞬间显形
+    const opacity=ps<0.08?ps/0.08:1;
+    matFront.opacity=opacity;
+    matBack.opacity=opacity*0.45;
+  });
+
+  const hint=document.getElementById('explHint');
+  if(hint)hint.style.opacity=t<0.06?1:t<0.25?Math.max(0,1-(t-0.06)/0.19):0;
+}
+function render3D(){renderer.render(scene,camera);}
+
+/* ===== ScrollTrigger 1:1 绑定 ===== */
+ScrollTrigger.create({
+  trigger:'#explTrack',start:'top top',end:'bottom bottom',scrub:1,
+  onUpdate:self=>{updateExplosion(self.progress);render3D();}
+});
+
+/* ===== Lenis + Three.js 统一RAF循环 ===== */
+let lenis;
+if(typeof Lenis!=='undefined'){
+  lenis=new Lenis({duration:1.6,easing:t=>Math.min(1,1.001-Math.pow(2,-8*t)),smoothWheel:true,smoothTouch:false,wheelMultiplier:1});
+  lenis.on('scroll',ScrollTrigger.update);
+  lenis.on('scroll',({scroll,limit})=>{
+    const thumb=document.getElementById('scrollThumb');
+    if(limit>0)thumb.style.transform=`translateY(${(scroll/limit)*(innerHeight-48)}px)`;
+    document.documentElement.classList.add('lenis-scrolling');
+    clearTimeout(window._st);window._st=setTimeout(()=>document.documentElement.classList.remove('lenis-scrolling'),600);
+    if(!window._nt||Date.now()-window._nt>60){
+      window._nt=Date.now();
+      const nav=document.getElementById('nav');
+      const exR=document.getElementById('explode')?.getBoundingClientRect();
+      const inEx=exR?exR.top<80&&exR.bottom>80:false;
+      nav.classList.toggle('nav--show',scroll>innerHeight*.15);
+      nav.classList.toggle('nav--bg',scroll>innerHeight*.4&&!inEx);
+      nav.classList.toggle('nav--dark',inEx);
+    }
+  });
+}
+
+// 统一RAF：Lenis + Three.js 共享一个循环
+function unifiedRaf(t){
+  requestAnimationFrame(unifiedRaf);
+  if(lenis)lenis.raf(t);
+  // Three.js 仅在爆炸区附近渲染
+  if(ready){
+    const er=document.getElementById('explode')?.getBoundingClientRect();
+    if(er&&er.bottom>-200&&er.top<innerHeight+200)render3D();
+  }
+}
+requestAnimationFrame(unifiedRaf);
+
+/* ===== 导航 ===== */
+function go(s){
+  const el=document.querySelector(s);if(!el)return;
+  if(lenis)lenis.scrollTo(el);else el.scrollIntoView({behavior:'smooth'});
+}
+document.querySelectorAll('[data-nav]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();go(a.getAttribute('href'))}));
+document.querySelectorAll('[data-mob]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();closeMob();go(a.getAttribute('href'))}));
+const navToggle=document.getElementById('navToggle'),mobMenu=document.getElementById('mobMenu');
+navToggle.addEventListener('click',()=>mobMenu.classList.contains('nav__mob--open')?closeMob():openMob());
+mobMenu.addEventListener('click',e=>{if(e.target===mobMenu)closeMob()});
+function openMob(){mobMenu.classList.add('nav__mob--open');navToggle.classList.add('nav__toggle--open');document.body.style.overflow='hidden'}
+function closeMob(){mobMenu.classList.remove('nav__mob--open');navToggle.classList.remove('nav__toggle--open');document.body.style.overflow=''}
+
+/* =============================================
+   连续滚动驱动过渡 — RAF节流，仅处理近视口section
+   ============================================= */
+const allShows=document.querySelectorAll('.show');
+const showStates=[];
+allShows.forEach(s=>{
+  showStates.push({
+    el:s,
+    bg:s.querySelector('[data-parallax]'),
+    img:s.querySelector('[data-parallax] img'),
+    content:s.querySelector('.show__content'),
+  });
+});
+
+let showUpdateScheduled=false;
+function scheduleShowUpdate(){
+  if(showUpdateScheduled)return;
+  showUpdateScheduled=true;
+  requestAnimationFrame(()=>{
+    showUpdateScheduled=false;
+    updateShowSections();
+  });
+}
+
+function updateShowSections(){
+  const vh=window.innerHeight;
+  const reads=showStates.map(st=>{
+    const rect=st.el.getBoundingClientRect();
+    // 跳过远离视口的section（>2屏距离）
+    if(rect.bottom<-vh||rect.top>vh*2){
+      return {st,skip:true};
+    }
+    const visibleTop=Math.max(0,rect.top);
+    const visibleBot=Math.min(vh,rect.bottom);
+    return {
+      st,skip:false,
+      visibility:Math.max(0,visibleBot-visibleTop)/vh,
+      centerProg:Math.max(-1,Math.min(1,((rect.top+rect.height/2)-vh/2)/(vh/2+rect.height/2))),
+    };
+  });
+  reads.forEach(r=>{
+    if(r.skip)return;
+    const {st,visibility,centerProg}=r;
+    if(st.img){
+      st.img.style.transform=`translateY(${centerProg*50}px) scale(${1.06+Math.abs(centerProg)*.06})`;
+    }
+    if(st.bg){
+      const bgOpacity=Math.max(0,Math.min(1,(visibility-0.05)/0.4));
+      st.bg.style.opacity=bgOpacity;
+      st.bg.style.transition='opacity .6s ease-out';
+    }
+    if(st.content){
+      const showProg=Math.max(0,Math.min(1,(visibility-0.18)/0.45));
+      st.content.style.opacity=showProg;
+      st.content.style.transform=`translateY(${(1-showProg)*40}px)`;
+      if(visibility>0.8&&!st.content.dataset.animated){
+        st.content.dataset.animated='1';
+        st.content.classList.add('show__content--in');
+      }
+      if(visibility<0.25){
+        delete st.content.dataset.animated;
+        st.content.classList.remove('show__content--in');
+      }
+    }
+  });
+}
+
+if(typeof lenis!=='undefined'){lenis.on('scroll',scheduleShowUpdate);}
+window.addEventListener('resize',scheduleShowUpdate);
+requestAnimationFrame(updateShowSections);
+
+/* ===== 段导航点 ===== */
+const sectionDots=document.querySelectorAll('.section-dots__dot');
+const dotTargets=['hero','explode','s1','s2','s3','s4','s5','s6'];
+let activeDot=-1;
+
+function updateDots(){
+  let best=-1,bestVis=0;
+  dotTargets.forEach((id,i)=>{
+    const el=document.getElementById(id);
+    if(!el)return;
+    const r=el.getBoundingClientRect();
+    const visTop=Math.max(0,r.top),visBot=Math.min(innerHeight,r.bottom);
+    const vis=Math.max(0,visBot-visTop)/innerHeight;
+    if(vis>bestVis){bestVis=vis;best=i;}
+  });
+  // 将 hero+explode 映射到 dot 0, s1-s6 映射到 dot 1-6
+  let dotIdx=best<=1?0:best-1;
+  if(dotIdx!==activeDot&&dotIdx>=0&&dotIdx<sectionDots.length){
+    sectionDots.forEach(d=>d.classList.remove('section-dots__dot--active'));
+    sectionDots[dotIdx].classList.add('section-dots__dot--active');
+    activeDot=dotIdx;
+  }
+}
+sectionDots.forEach((dot,i)=>{
+  dot.addEventListener('click',()=>{
+    const targetId=dotTargets[i<=0?0:i+1];
+    const el=document.getElementById(targetId);
+    if(el&&lenis)lenis.scrollTo(el);
+  });
+});
+if(typeof lenis!=='undefined'){lenis.on('scroll',updateDots);}
+window.addEventListener('resize',updateDots);
+
+const sco=new IntersectionObserver(es=>{if(es[0].isIntersecting)document.querySelectorAll('.sc').forEach((c,i)=>setTimeout(()=>c.classList.add('sc--in'),i*120))},{threshold:.15});
+const sg=document.getElementById('specsGrid');if(sg)sco.observe(sg);
+
+const pko=new IntersectionObserver(es=>{if(es[0].isIntersecting)document.querySelectorAll('.pkg').forEach((c,i)=>setTimeout(()=>c.classList.add('pkg--in'),i*150))},{threshold:.15});
+const pg=document.getElementById('pkgGrid');if(pg)pko.observe(pg);
+
+/* ===== Hero 滚动文字 ===== */
+(function(){
+  const c=document.getElementById('heroScroll');
+  '向下滚动探索'.split('').forEach((ch,i)=>{
+    const s=document.createElement('span');s.className='char';s.textContent=ch;s.style.animationDelay=(1.5+i*.1)+'s';
+    c.insertBefore(s,c.firstChild);
+  });
+})();
+
+/* ===== 启动 ===== */
+updateExplosion(0);render3D();
+console.log('%c DJI Pocket 4 %c 3D 产品展示已就绪 %c 浅色主题 ',
+  'background:#c3a677;color:#fff;padding:4px 8px;font-weight:bold;',
+  'background:#f0e3cf;color:#1a1a1a;padding:4px 8px;',
+  'color:#8b7348;');
+</script>
+</body>
+</html>
